@@ -8,7 +8,7 @@ zamówienia ze zmniejszeniem stanów magazynowych i lista zapisanych zamówień.
 - PHP 8.5, Symfony 8.1, API Platform 5.0, Doctrine ORM
 - MySQL 8.4
 - React 19, TypeScript, Vite
-- PHPUnit, PHPStan, PHP CS Fixer, Vitest, oxlint
+- PHPUnit, PHPStan, PHP CS Fixer, Vitest, React Testing Library, oxlint
 - Docker Compose, Makefile
 
 TypeScript jest kompilowany do JavaScriptu. Logowania nie ma, bo zadanie go nie wymaga.

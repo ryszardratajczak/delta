@@ -11,13 +11,16 @@ export default defineConfig({
       '/api': 'http://nginx',
     },
   },
-  // npm test: the *.test.ts files next to the code. npm run coverage: also which code they run, as a summary and as
+  // npm test: the *.test.ts(x) files next to the code. npm run coverage: also which code they run, as a summary and as
   // coverage/index.html; every source file counts, also one that no test opens (main.tsx only starts the app).
+  // The component tests run in a browser simulated by jsdom.
   test: {
+    environment: 'jsdom',
+    setupFiles: ['src/test/setup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.ts', 'src/main.tsx'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx'],
       reporter: ['text-summary', 'html'],
     },
   },
