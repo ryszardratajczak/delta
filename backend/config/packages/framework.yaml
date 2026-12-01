@@ -8,6 +8,11 @@ framework:
     #esi: true
     #fragments: true
 
+    # A request refused by validation (422) is the client's mistake, not an error of the application.
+    exceptions:
+        ApiPlatform\Validator\Exception\ValidationException:
+            log_level: info
+
 when@test:
     framework:
         test: true

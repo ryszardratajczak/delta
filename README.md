@@ -95,12 +95,15 @@ a w każdej grupie alfabetycznie po nazwie. Kolacja `utf8mb4_0900_ai_ci` ignoruj
 
 ### Walidacja i błędy
 
-| Sytuacja                                                                                     | Odpowiedź |
-|:---------------------------------------------------------------------------------------------|:----------|
-| zamówienie zapisane                                                                          | `201`     |
-| niepoprawny JSON                                                                             | `400`     |
-| pusta lista, liczba sztuk nie jest dodatnią liczbą całkowitą, nieistniejący produkt, ten sam produkt dwa razy | `422`     |
-| za mało sztuk w magazynie                                                                    | `409`     |
+| Sytuacja                                        | Odpowiedź |
+|:------------------------------------------------|:----------|
+| zamówienie zapisane                             | `201`     |
+| niepoprawny JSON                                | `400`     |
+| pusta lista pozycji                             | `422`     |
+| liczba sztuk nie jest dodatnią liczbą całkowitą | `422`     |
+| nieistniejący produkt                           | `422`     |
+| ten sam produkt dwa razy                        | `422`     |
+| za mało sztuk w magazynie                       | `409`     |
 
 Przy błędzie nic nie jest zapisywane. Każdy błąd to
 [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) (`application/problem+json`), a `type` ma

@@ -74,7 +74,9 @@ jobs:
         run: composer install --no-interaction --no-progress --prefer-dist
 
       - name: Prepare the test database
-        run: php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+        run: |
+          php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+          php bin/console doctrine:fixtures:load --no-interaction
 
       - name: PHPUnit (with coverage)
         run: vendor/bin/phpunit --colors=always --coverage-text --only-summary-for-coverage-text

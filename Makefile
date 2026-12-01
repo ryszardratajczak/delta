@@ -9,7 +9,7 @@ FRONT = docker compose exec front
 
 help:
 	@echo ""
-	@echo "  make init         - first start: build, install, migrate, test"
+	@echo "  make init         - first start: build, install, migrate, fixtures, test"
 	@echo ""
 	@echo "  make build        - build and start the containers"
 	@echo "  make up           - start the containers"
@@ -19,6 +19,7 @@ help:
 	@echo ""
 	@echo "  make install      - composer install (the front container installs its npm packages itself)"
 	@echo "  make migrate      - run the migrations"
+	@echo "  make fixtures     - load the sample products (replaces the data)"
 	@echo "  make diff         - generate a migration from the entities"
 	@echo "  make db-reset     - drop, create and migrate the database"
 	@echo ""
@@ -27,7 +28,7 @@ help:
 	@echo "  make coverage     - test coverage as HTML: backend/var/coverage/index.html"
 	@echo ""
 
-init: build install migrate test
+init: build install migrate fixtures test
 
 build:
 	docker compose up -d --build
@@ -50,6 +51,9 @@ install:
 migrate:
 	$(PHP) php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
+fixtures:
+	$(PHP) php bin/console doctrine:fixtures:load --no-interaction
+
 diff:
 	$(PHP) php bin/console doctrine:migrations:diff
 
@@ -62,6 +66,7 @@ test-db:
 	$(PHP) php bin/console doctrine:database:drop --force --if-exists --env=test
 	$(PHP) php bin/console doctrine:database:create --env=test
 	$(PHP) php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --env=test
+	$(PHP) php bin/console doctrine:fixtures:load --no-interaction --env=test
 
 test: test-db
 	$(PHP) vendor/bin/phpunit --coverage-text --only-summary-for-coverage-text
@@ -75,4 +80,4 @@ coverage: test-db
 	@echo ""
 	@echo "Report: backend/var/coverage/index.html"
 
-.PHONY: help init build up down logs shell install migrate diff db-reset test-db test coverage
+.PHONY: help init build up down logs shell install migrate fixtures diff db-reset test-db test coverage
