@@ -58,4 +58,18 @@ class Product
     {
         return $this->stock;
     }
+
+    /**
+     * The caller checks the stock first (OrderPlacer); this only guards against a bug.
+     */
+    public function removeFromStock(int $quantity): void
+    {
+        if ($quantity <= 0 || $quantity > $this->stock) {
+            $message = sprintf('Cannot take %d of %d pieces of %s.', $quantity, $this->stock, $this->sku);
+
+            throw new \LogicException($message);
+        }
+
+        $this->stock -= $quantity;
+    }
 }

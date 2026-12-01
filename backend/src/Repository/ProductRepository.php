@@ -6,6 +6,8 @@ namespace App\Repository;
 
 use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -56,5 +58,35 @@ final class ProductRepository extends ServiceEntityRepository
         $products = $queryBuilder->getQuery()->getResult();
 
         return $products;
+    }
+
+    /**
+     * Locks the products for the rest of the transaction (SELECT ... FOR UPDATE): another transaction that wants them
+     * waits until this one ends, and then reads the stock this one left. The rows are locked in the order of their
+     * id, so two transactions never wait for each other (no deadlock).
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, Product> the found products by id; a missing id is not a key
+     */
+    public function findForUpdate(array $ids): array
+    {
+        /** @var list<Product> $products */
+        $products = $this->createQueryBuilder('p')
+            ->where('p.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->orderBy('p.id')
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            // A product already in the entity manager would otherwise keep the stock read before the lock.
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getResult();
+
+        $byId = [];
+        foreach ($products as $product) {
+            $byId[$product->getId()] = $product;
+        }
+
+        return $byId;
     }
 }

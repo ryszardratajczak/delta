@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace App\Tests\Api;
 
+use App\Tests\Support\ResetsDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * GET /api/products on the sample products (AppFixtures), loaded by "make test".
+ * GET /api/products on the sample products (AppFixtures).
  */
 final class ProductApiTest extends WebTestCase
 {
+    use ResetsDatabase;
+
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
         $this->client = self::createClient();
+        self::resetDatabase();
     }
 
     public function testListsAllProductsByName(): void

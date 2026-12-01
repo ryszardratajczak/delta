@@ -45,10 +45,12 @@ pliku `.env` obok `docker-compose.yml`.
 ## Model danych
 
 ```
-products     id, name, sku UNIQUE, net_price INT, stock INT              CHECK (net_price >= 0), CHECK (stock >= 0)
-orders       id, created_at, vat_rate, total_net, total_gross
-order_items  id, order_id → orders, product_id → products, quantity, unit_net_price
-             UNIQUE (order_id, product_id), CHECK (quantity > 0)
+products     id, name, sku UNIQUE, net_price INT, stock INT
+             CHECK (net_price >= 0), CHECK (stock >= 0)
+orders       id, created_at, vat_rate INT, total_net BIGINT, total_gross BIGINT
+             CHECK (vat_rate >= 0), CHECK (total_net >= 0)
+order_items  id, order_id → orders, product_id → products, quantity INT, unit_net_price INT
+             UNIQUE (order_id, product_id), CHECK (quantity > 0), CHECK (unit_net_price >= 0)
 ```
 
 - Tabele mają nazwy w liczbie mnogiej, bo `ORDER` jest słowem zarezerwowanym w MySQL.
@@ -56,6 +58,7 @@ order_items  id, order_id → orders, product_id → products, quantity, unit_ne
   zapisanych zamówień.
 - `orders` zapamiętuje stawkę VAT i sumy z chwili zapisu z tego samego powodu.
 - `CHECK (stock >= 0)` jest ostatnią linią obrony: nawet błąd w kodzie nie zapisze ujemnego stanu.
+- Sumy zamówienia są `BIGINT`: `INT` kończy się na 21 474 836,47 zł.
 
 ## Pieniądze i VAT
 
@@ -106,9 +109,25 @@ a w każdej grupie alfabetycznie po nazwie. Kolacja `utf8mb4_0900_ai_ci` ignoruj
 | za mało sztuk w magazynie                       | `409`     |
 
 Przy błędzie nic nie jest zapisywane. Każdy błąd to
-[RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) (`application/problem+json`), a `type` ma
-postać `urn:delta:problem:<kod>`. Błąd walidacji zawiera listę `errors` z polem, którego dotyczy (`pointer`, np.
-`/items/2/productId`), i kodem błędu.
+[RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html) (`application/problem+json`): `type` w
+postaci `urn:delta:problem:<kod>`, po którym klient rozpoznaje błąd, `title`, `status` i `detail` dla człowieka.
+
+- **`422`** (`validation_failed`): lista `errors`, po jednym wpisie na każdą złą wartość: `pointer` do pola w treści
+  (JSON Pointer, np. `/items/1/productId`) albo `parameter` w adresie (np. `q`), `detail` i `code`: `too_few`,
+  `not_positive`, `invalid_type`, `not_unique`, `order.product_not_found`, `too_long`.
+- **`409`** (`order.insufficient_stock`): lista `shortages`, dla każdego brakującego produktu liczba zamówionych
+  i dostępnych sztuk.
+- Inne błędy, także nieznany adres czy niedozwolona metoda: `http.<status>`, np. `urn:delta:problem:http.404`.
+
+```json
+{
+  "type": "urn:delta:problem:order.insufficient_stock",
+  "title": "Insufficient stock",
+  "status": 409,
+  "detail": "Not enough in stock: KD3561 (requested 1, available 0).",
+  "shortages": [{"productId": 7, "sku": "KD3561", "requested": 1, "available": 0}]
+}
+```
 
 Ten sam produkt dwa razy w jednym żądaniu daje `422`, a nie ciche scalenie, bo najpewniej oznacza błąd klienta.
 Koszyk w React trzyma pozycje jako mapę `productId → liczba sztuk`, więc front duplikatu nie wyśle: ponowne dodanie
@@ -124,7 +143,13 @@ Zapis zamówienia i zmniejszenie stanów to jedna transakcja:
 3. Commit zdejmuje blokady.
 
 Gdy dwie osoby jednocześnie zamawiają ostatnią sztukę, druga transakcja czeka na zwolnienie blokady, widzi już
-zmniejszony stan i dostaje `409`.
+zmniejszony stan i dostaje `409`. Sprawdza to test `OrderRaceTest`: osiem osobnych procesów zamawia tę samą ostatnią
+sztukę w tej samej chwili i dokładnie jeden ją dostaje. Bez blokady ten test nie przechodzi: procesy sprzedają
+sztukę kilka razy albo MySQL przerywa część z nich zakleszczeniem (klucz obcy z `order_items` blokuje wiersz produktu
+do odczytu, a `UPDATE` stanu potrzebuje blokady do zapisu).
+
+Transakcja jest otwierana na połączeniu, a nie przez `EntityManager::wrapInTransaction()`: ta druga zamyka
+EntityManagera przy każdym wyjątku, a odmowa `409` to zwykła odpowiedź, nie awaria.
 
 Przed podwójnym kliknięciem „Zapisz” chroni zablokowanie przycisku na czas trwania żądania. To zabezpieczenie
 działa tylko w naszym froncie: nie chroni przed ponowieniem żądania po timeoucie ani przed innym klientem API.
@@ -143,8 +168,12 @@ Docelowe rozwiązanie (niezrealizowane) to **Idempotency-Key**
 ## Testy
 
 ```bash
-make test      # PHPUnit (testy API na czystej bazie), PHPStan, PHP CS Fixer, testy frontu
+make test      # PHPUnit z podsumowaniem pokrycia, PHPStan, PHP CS Fixer, TypeScript, oxlint
+make coverage  # pokrycie testami jako HTML: backend/var/coverage/index.html
 ```
+
+Każdy test API zaczyna od czystej bazy z przykładowymi produktami. CI (GitHub Actions) uruchamia te same sprawdzenia
+przy każdym pushu i pull requeście.
 
 ## Dalszy rozwój
 

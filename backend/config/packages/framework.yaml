@@ -8,9 +8,19 @@ framework:
     #esi: true
     #fragments: true
 
-    # A request refused by validation (422) is the client's mistake, not an error of the application.
+    # A refused request is the client's mistake or an expected answer, not an error of the application: invalid
+    # values (422), content that is not JSON (400), an unknown address (404), a method it does not support (405), not
+    # enough in stock (409).
     exceptions:
         ApiPlatform\Validator\Exception\ValidationException:
+            log_level: info
+        Symfony\Component\Serializer\Exception\NotEncodableValueException:
+            log_level: info
+        Symfony\Component\HttpKernel\Exception\NotFoundHttpException:
+            log_level: info
+        Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException:
+            log_level: info
+        Symfony\Component\HttpKernel\Exception\ConflictHttpException:
             log_level: info
 
 when@test:

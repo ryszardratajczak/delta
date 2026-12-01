@@ -16,5 +16,8 @@ api_platform:
         stateless: true
         # The lists are short (see "Dalszy rozwój" in the README).
         pagination_enabled: false
+        # A value of a wrong type (e.g. "quantity": 1.5) is a 422 violation on its field, like any other invalid
+        # value, all of them at once; without it, the first one is a 400.
+        collect_denormalization_errors: true
         cache_headers:
             vary: ['Content-Type', 'Origin']
