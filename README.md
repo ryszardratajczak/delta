@@ -8,14 +8,12 @@ zamówienia ze zmniejszeniem stanów magazynowych i lista zapisanych zamówień.
 - PHP 8.5, Symfony 8.1, API Platform 5.0, Doctrine ORM
 - MySQL 8.4
 - React 19, TypeScript, Vite
-- PHPUnit, PHPStan, PHP CS Fixer
+- PHPUnit, PHPStan, PHP CS Fixer, Vitest, oxlint
 - Docker Compose, Makefile
 
 TypeScript jest kompilowany do JavaScriptu. Logowania nie ma, bo zadanie go nie wymaga.
 
 ## Uruchomienie
-
-> Docelowo. Polecenia powstaną razem ze szkieletem aplikacji.
 
 ```bash
 git clone <repo>
@@ -23,11 +21,12 @@ cd Delta
 make init      # buduje kontenery, instaluje zależności, migruje bazę, ładuje przykładowe produkty, uruchamia testy
 ```
 
-| Usługa  | Adres                          |
-|:--------|:-------------------------------|
-| react   | http://localhost:5190          |
-| swagger | http://localhost:8090/api/docs |
-| mysql   | localhost:3390                 |
+| Usługa  | Adres                                  |
+|:--------|:---------------------------------------|
+| sklep   | http://localhost:5190                  |
+| obsługa | http://localhost:5190/admin/zamowienia |
+| swagger | http://localhost:8090/api/docs         |
+| mysql   | localhost:3390                         |
 
 Porty są inne niż domyślne, żeby nie kolidowały z innymi projektami uruchomionymi lokalnie. Pierwsze cyfry oznaczają
 usługę (80 – www, 51 – Vite, 33 – MySQL), a dwie ostatnie projekt. Gdy porty są zajęte, końcówkę zmienia zmienna
@@ -36,11 +35,21 @@ pliku `.env` obok `docker-compose.yml`.
 
 ## Funkcje
 
-1. **Lista produktów** z nazwą, SKU, ceną netto i stanem magazynowym oraz wyszukiwaniem po nazwie lub SKU.
+1. **Lista produktów** z nazwą, SKU, ceną netto i brutto oraz stanem magazynowym, z wyszukiwaniem po nazwie lub SKU.
 2. **Koszyk:** dodawanie produktów, zmiana liczby sztuk, usuwanie, podsumowanie netto i brutto (VAT 23%).
 3. **Zapis zamówienia** asynchronicznie (`fetch`, bez przeładowania strony), w jednej transakcji ze zmniejszeniem
    stanów magazynowych.
 4. **Lista zamówień** z datą, pozycjami, liczbą sztuk, cenami i wartością zamówienia.
+
+Układ wzorowany na sklep.delta.poznan.pl:
+
+- **Sklep (`/`):** u góry jedna wyszukiwarka, pod nią lista produktów albo koszyk, z boku podgląd koszyka (trzy
+  ostatnio dodane pozycje, netto, brutto) z przyciskiem otwierającym cały koszyk. Wpisanie tekstu w wyszukiwarkę
+  wraca do listy produktów. W koszyku „−” i „+” zmieniają liczbę sztuk, a „Usuń” usuwa pozycję; sumy liczą się od
+  razu. Koszyk przetrwa odświeżenie strony (`localStorage`).
+- **Obsługa (`/admin/zamowienia`):** wszystkie zamówienia. Bez logowania, bo zadanie go nie wymaga.
+- Gdy przy zapisie zabraknie towaru (ktoś inny kupił go w międzyczasie), koszyk pokazuje braki i przycisk
+  „Dopasuj koszyk do dostępnych”.
 
 ## Model danych
 
@@ -130,8 +139,10 @@ postaci `urn:delta:problem:<kod>`, po którym klient rozpoznaje błąd, `title`,
 ```
 
 Ten sam produkt dwa razy w jednym żądaniu daje `422`, a nie ciche scalenie, bo najpewniej oznacza błąd klienta.
-Koszyk w React trzyma pozycje jako mapę `productId → liczba sztuk`, więc front duplikatu nie wyśle: ponowne dodanie
-produktu zwiększa liczbę sztuk w istniejącej pozycji.
+Koszyk w React trzyma pozycje jako mapę po `productId`, więc front duplikatu nie wyśle: ponowne dodanie produktu
+zwiększa liczbę sztuk w istniejącej pozycji. Front sprawdza też liczbę sztuk (dodatnia liczba całkowita, nie więcej
+niż na stanie), ale tylko dla wygody użytkownika: rozstrzyga backend. Komunikaty dla użytkownika front buduje z `type`
+i pól błędu (np. `shortages`), a nie z angielskiego `detail`.
 
 ## Spójność i współbieżność
 
@@ -168,8 +179,8 @@ Docelowe rozwiązanie (niezrealizowane) to **Idempotency-Key**
 ## Testy
 
 ```bash
-make test      # PHPUnit z podsumowaniem pokrycia, PHPStan, PHP CS Fixer, TypeScript, oxlint
-make coverage  # pokrycie testami jako HTML: backend/var/coverage/index.html
+make test      # PHPUnit z podsumowaniem pokrycia, PHPStan, PHP CS Fixer, TypeScript, oxlint, Vitest
+make coverage  # pokrycie testami jako HTML: backend/var/coverage/index.html, frontend/coverage/index.html
 ```
 
 Każdy test API zaczyna od czystej bazy z przykładowymi produktami. CI (GitHub Actions) uruchamia te same sprawdzenia
@@ -183,7 +194,8 @@ przy każdym pushu i pull requeście.
 - Kopia nazwy i SKU produktu w pozycji zamówienia, tak jak ceny: zmiana produktu nie zmieni historii zamówień,
   a produkt będzie można usunąć bez utraty danych zamówień.
 - Stronicowanie list.
-- Zarządzanie produktami i użytkownicy.
+- Zarządzanie produktami i użytkownicy: logowanie, rola obsługi dla `/admin` i `GET /api/orders`, klient widzi tylko
+  swoje zamówienia.
 
 ## Czas wykonania
 

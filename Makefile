@@ -24,8 +24,8 @@ help:
 	@echo "  make db-reset     - drop, create and migrate the database"
 	@echo ""
 	@echo "  make test         - all checks: PHPUnit with a coverage summary, PHPStan, PHP CS Fixer (fixes the code),"
-	@echo "                      TypeScript, oxlint"
-	@echo "  make coverage     - test coverage as HTML: backend/var/coverage/index.html"
+	@echo "                      TypeScript, oxlint, Vitest"
+	@echo "  make coverage     - test coverage as HTML: backend/var/coverage/index.html, frontend/coverage/index.html"
 	@echo ""
 
 init: build install migrate fixtures test
@@ -74,10 +74,12 @@ test: test-db
 	$(PHP) vendor/bin/php-cs-fixer fix
 	$(FRONT) npx tsc -b
 	$(FRONT) npm run lint
+	$(FRONT) npm test
 
 coverage: test-db
 	$(PHP) vendor/bin/phpunit --coverage-html var/coverage --coverage-text --only-summary-for-coverage-text
+	$(FRONT) npm run coverage
 	@echo ""
-	@echo "Report: backend/var/coverage/index.html"
+	@echo "Reports: backend/var/coverage/index.html, frontend/coverage/index.html"
 
 .PHONY: help init build up down logs shell install migrate fixtures diff db-reset test-db test coverage

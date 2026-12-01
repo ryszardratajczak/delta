@@ -103,6 +103,10 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+      - name: React Vitest (with coverage)
+        working-directory: frontend
+        run: npm run coverage
+
       - name: React TypeScript and production build
         working-directory: frontend
         run: npm run build
