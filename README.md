@@ -1,5 +1,10 @@
 # Delta
 
+[![CI][ci-badge]][ci]
+
+[ci-badge]: https://github.com/ryszardratajczak/delta/actions/workflows/ci.yml/badge.svg
+[ci]: https://github.com/ryszardratajczak/delta/actions/workflows/ci.yml
+
 Mała aplikacja webowa do składania zamówień na produkty z magazynu: lista produktów z wyszukiwarką, koszyk, zapis
 zamówienia ze zmniejszeniem stanów magazynowych i lista zapisanych zamówień.
 
@@ -11,14 +16,15 @@ zamówienia ze zmniejszeniem stanów magazynowych i lista zapisanych zamówień.
 - PHPUnit, PHPStan, PHP CS Fixer, Vitest, React Testing Library, oxlint
 - Docker Compose, Makefile
 
-TypeScript jest kompilowany do JavaScriptu. Logowania nie ma, bo zadanie go nie wymaga.
-
 ## Uruchomienie
 
+Wymagane: Docker z Docker Compose v2 (Docker Engine 25 lub nowszy) i `make`. PHP, Composer, Node.js i MySQL działają
+w kontenerach.
+
 ```bash
-git clone <repo>
-cd Delta
-make init      # buduje kontenery, instaluje zależności, migruje bazę, ładuje przykładowe produkty, uruchamia testy
+git clone https://github.com/ryszardratajczak/delta.git
+cd delta
+make init # buduje kontenery, instaluje zależności, migruje bazę, ładuje przykładowe produkty, uruchamia testy
 ```
 
 | Usługa  | Adres                                  |
@@ -199,8 +205,15 @@ przy każdym pushu i pull requeście.
 
 ## Czas wykonania
 
-> Do uzupełnienia na końcu.
+Około 7–8 godzin.
 
 ## Użycie narzędzi AI
 
-> Do uzupełnienia na końcu: przy jakich elementach i w jaki sposób.
+Projekt powstał z Claude Code (model Claude Opus 5.5):
+
+- **Moje:** wybór stacku i zakresu (MySQL zgodnie z treścią, minimum bez logowania i stronicowania), decyzje
+  projektowe (kwoty w groszach, VAT od sumy, 422 dla duplikatu produktu zamiast scalania, blokada `FOR UPDATE`,
+  rezygnacja z rezerwacji w koszyku, układ strony wzorowany na sklep.delta.poznan.pl), Code Review, poprawki.
+- **AI:** generowanie kodu.
+- **Weryfikacja:** testy automatyczne (PHPUnit, Vitest, test wyścigu w osobnych procesach), PHPStan na najwyższym
+  poziomie, testy manualne.
