@@ -1,0 +1,20 @@
+api_platform:
+    title: Delta API
+    version: 1.0.0
+    # Plain JSON, without JSON-LD/Hydra.
+    formats:
+        json: ['application/json']
+    # Every error is Problem Details (RFC 9457).
+    error_formats:
+        jsonproblem: ['application/problem+json']
+    # OpenAPI and its Swagger UI page at /api/docs.
+    docs_formats:
+        jsonopenapi: ['application/vnd.openapi+json']
+        html: ['text/html']
+    enable_entrypoint: false
+    defaults:
+        stateless: true
+        # The lists are short (see "Dalszy rozwój" in the README).
+        pagination_enabled: false
+        cache_headers:
+            vary: ['Content-Type', 'Origin']

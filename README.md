@@ -26,11 +26,13 @@ make init      # buduje kontenery, instaluje zależności, migruje bazę, ładuj
 | Usługa  | Adres                          |
 |:--------|:-------------------------------|
 | react   | http://localhost:5190          |
-| api     | http://localhost:8090/api      |
 | swagger | http://localhost:8090/api/docs |
 | mysql   | localhost:3390                 |
 
-Porty są inne niż domyślne, żeby nie kolidowały z innymi projektami uruchomionymi lokalnie.
+Porty są inne niż domyślne, żeby nie kolidowały z innymi projektami uruchomionymi lokalnie. Pierwsze cyfry oznaczają
+usługę (80 – www, 51 – Vite, 33 – MySQL), a dwie ostatnie projekt. Gdy porty są zajęte, końcówkę zmienia zmienna
+`PORT_SUFFIX` (zawsze dwie cyfry), np. `PORT_SUFFIX=91 make up` daje porty 8091, 5191 i 3391. Można ją też wpisać do
+pliku `.env` obok `docker-compose.yml`.
 
 ## Funkcje
 

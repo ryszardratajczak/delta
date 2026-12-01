@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Tests and static analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      mysql:
+        image: mysql:8.4
+        # The image grants MYSQL_USER all privileges on MYSQL_DATABASE, so here the tests need no root and no
+        # docker/mysql/init.sql (a service starts before the code is checked out).
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: delta_test
+          MYSQL_USER: delta
+          MYSQL_PASSWORD: delta
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping --silent -h 127.0.0.1 -uroot -proot"
+          --health-interval 1s
+          --health-timeout 5s
+          --health-retries 30
+          --health-start-period 60s
+
+    env:
+      APP_ENV: test
+      # The compose file reaches the database as "mysql"; on the runner it is published on localhost. Symfony adds
+      # "_test" to the database name in the test environment.
+      DATABASE_URL: mysql://delta:delta@127.0.0.1:3306/delta?serverVersion=8.4.0&charset=utf8mb4
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: ctype, iconv, pdo_mysql
+          tools: composer:v2
+          coverage: pcov
+
+      - name: Get the Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare the test database
+        run: php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+
+      - name: PHPUnit (with coverage)
+        run: vendor/bin/phpunit --colors=always --coverage-text --only-summary-for-coverage-text
+
+      - name: PHPStan (max level)
+        run: vendor/bin/phpstan analyse --no-progress
+
+      # Locally "make test" fixes the code; here a file it would change fails the job.
+      - name: PHP CS Fixer (dry run)
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install React dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: React oxlint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: React TypeScript and production build
+        working-directory: frontend
+        run: npm run build
+
+      # Known vulnerabilities, checked last so that the tests above always run. npm checks what reaches the browser,
+      # the build tools (dev) left out.
+      - name: Audit PHP dependencies
+        run: composer audit
+
+      - name: Audit React dependencies
+        working-directory: frontend
+        run: npm audit --omit=dev
